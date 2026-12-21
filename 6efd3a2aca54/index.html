@@ -971,6 +971,24 @@ function audioInit(){
   }
   ["touchend","pointerup","click","keydown"].forEach(function(n){addEventListener(n,unlock,true)});
 })();
+/* retoma o som sempre que o iPhone o suspender (aba parada, botão do silencioso, tela apagada) */
+(function(){
+  function wake(){
+    try{
+      if(navigator.audioSession&&navigator.audioSession.type!=="playback")navigator.audioSession.type="playback";
+      if(actx){
+        if(actx.state==="closed"){actx=null;noiseBuf=null;audioInit()}
+        else if(actx.state!=="running"){var p=actx.resume();if(p&&p.catch)p.catch(function(){})}
+      }
+      if(typeof song!=="undefined"&&song&&soundOn&&typeof viewWishes!=="undefined"&&!viewWishes.hidden&&song.paused&&!song.ended&&plays<2){
+        var r=song.play();if(r&&r.catch)r.catch(function(){});
+      }
+    }catch(e){}
+  }
+  ["touchend","pointerup","click"].forEach(function(n){addEventListener(n,wake,true)});
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)wake()});
+  addEventListener("pageshow",wake);
+})();
 function nb(){if(!noiseBuf){var sr=actx.sampleRate,d;noiseBuf=actx.createBuffer(1,sr,sr);d=noiseBuf.getChannelData(0);for(var i=0;i<sr;i++)d[i]=Math.random()*2-1}return noiseBuf}
 function hz(m){return 440*Math.pow(2,(m-69)/12)}
 function out(node,send){node.connect(dry);if(send>0){var g=actx.createGain();g.gain.value=send;node.connect(g);g.connect(wet)}}
@@ -1454,14 +1472,17 @@ if(q.has("criar")){
   function tick(){
     if(!actx||!soundOn)return;
     try{if(actx.state!=="running"){actx.resume();if(navigator.vibrate)navigator.vibrate(6);return}
-      var t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
-      o.type="triangle";o.frequency.setValueAtTime(1900,t);o.frequency.exponentialRampToValueAtTime(700,t+.025);
-      g.gain.setValueAtTime(.22,t);g.gain.exponentialRampToValueAtTime(.0001,t+.035);
-      o.connect(g);g.connect(dry);o.start(t);o.stop(t+.05);
-      var ns=actx.createBufferSource(),bp=actx.createBiquadFilter(),ng=actx.createGain();
-      ns.buffer=nb();bp.type="bandpass";bp.frequency.value=3200;bp.Q.value=2;
-      ng.gain.setValueAtTime(.35,t);ng.gain.exponentialRampToValueAtTime(.0001,t+.02);
-      ns.connect(bp);bp.connect(ng);ng.connect(dry);ns.start(t,Math.random()*.5);ns.stop(t+.03)}catch(e){}
+      var t=actx.currentTime,k=.92+Math.random()*.16;
+      /* clique seco de catraca de metal: estalo curto + corpo grave de madeira/metal */
+      var ns=actx.createBufferSource(),hp=actx.createBiquadFilter(),ng=actx.createGain();
+      ns.buffer=nb();hp.type="bandpass";hp.frequency.value=2300*k;hp.Q.value=.9;
+      ng.gain.setValueAtTime(.55,t);ng.gain.exponentialRampToValueAtTime(.0001,t+.014);
+      ns.connect(hp);hp.connect(ng);ng.connect(dry);ns.start(t,Math.random()*.5);ns.stop(t+.03);
+      var o=actx.createOscillator(),g=actx.createGain();
+      o.type="sine";o.frequency.setValueAtTime(260*k,t);o.frequency.exponentialRampToValueAtTime(110*k,t+.03);
+      g.gain.setValueAtTime(.32,t);g.gain.exponentialRampToValueAtTime(.0001,t+.05);
+      o.connect(g);g.connect(dry);o.start(t);o.stop(t+.06);
+    }catch(e){}
     if(navigator.vibrate)try{navigator.vibrate(6)}catch(e){}
   }
   function chime(ms){
@@ -1470,9 +1491,22 @@ if(q.has("criar")){
   }
   function thunk(){
     if(!actx)return;
-    try{var t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
-      o.type="sine";o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(45,t+.25);
-      g.gain.setValueAtTime(.7,t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(g);g.connect(dry);o.start(t);o.stop(t+.35)}catch(e){}
+    try{var t=actx.currentTime;
+      /* baque grave do ferrolho */
+      var o=actx.createOscillator(),g=actx.createGain();
+      o.type="sine";o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(48,t+.22);
+      g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.0001,t+.32);o.connect(g);g.connect(dry);o.start(t);o.stop(t+.36);
+      /* pancada de metal: ruido filtrado + dois tilintares curtos */
+      var ns=actx.createBufferSource(),lp=actx.createBiquadFilter(),ng=actx.createGain();
+      ns.buffer=nb();lp.type="lowpass";lp.frequency.value=1400;
+      ng.gain.setValueAtTime(.6,t);ng.gain.exponentialRampToValueAtTime(.0001,t+.09);
+      ns.connect(lp);lp.connect(ng);ng.connect(dry);ns.start(t,Math.random()*.5);ns.stop(t+.11);
+      [[1180,.10,.28],[1730,.07,.2]].forEach(function(r){
+        var m=actx.createOscillator(),mg=actx.createGain();
+        m.type="sine";m.frequency.value=r[0];
+        mg.gain.setValueAtTime(r[1],t);mg.gain.exponentialRampToValueAtTime(.0001,t+r[2]);
+        m.connect(mg);mg.connect(dry);m.start(t);m.stop(t+r[2]+.02)});
+    }catch(e){}
   }
   function angle(e){
     var r=sv.getBoundingClientRect(),k=r.width/400;
