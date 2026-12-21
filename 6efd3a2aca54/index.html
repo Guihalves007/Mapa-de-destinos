@@ -585,7 +585,7 @@ function cakeSVG(){
   for(i=0;i<lv.length;i++)s+='<path d="M'+lv[i][0]+','+lv[i][1]+' q8,-9 16,0 q-8,5 -16,0Z" fill="#3f8a55"/><path d="M'+lv[i][0]+','+lv[i][1]+' q8,-3 16,0" stroke="#a6dca8" stroke-width=".6" fill="none"/>';
   for(i=0;i<B.length;i++)s+=berry(B[i][0],B[i][1],B[i][2],B[i][3]);
   var d=cfg.idade,n=d.length,xs=[];
-  for(i=0;i<n;i++)xs.push(200+(i-(n-1)/2)*34);
+  for(i=0;i<n;i++)xs.push(206+(i-(n-1)/2)*34);
   for(i=0;i<n;i++)s+=candleNum(d.charAt(i),xs[i]);
   return svg(s);
 }
@@ -594,7 +594,7 @@ function cakeSVG(){
 var FLAME='<svg viewBox="0 0 24 32"><path d="M12,1 C19,12 22,22 12,31 C2,22 5,12 12,1 Z" fill="#ff9a2e"/><path d="M12,8 C17,16 18,23 12,30 C6,23 7,16 12,8 Z" fill="#ffd36b"/><path d="M12,18 C15,22 15,26 12,29 C9,26 9,22 12,18 Z" fill="#fff6d6"/></svg>';
 function flamesHTML(){
   var d=cfg.idade,n=d.length,xs=[],i,c,s='<div class="pool"></div>';
-  for(i=0;i<n;i++)xs.push(200+(i-(n-1)/2)*34);
+  for(i=0;i<n;i++)xs.push(206+(i-(n-1)/2)*34);
   for(i=0;i<n;i++){
     c=candleInfo(d.charAt(i),xs[i]);
     s+='<div class="gl" style="left:'+f1((c.wx-34)/4)+'%;top:'+f1((c.wy-22-34)/5)+'%;animation-delay:'+(i*.3)+'s"></div>';
@@ -761,7 +761,7 @@ function cakeModernSVG(){
   for(i=0;i<E.length;i++)s+='<ellipse cx="'+E[i][0]+'" cy="247" rx="8" ry="'+E[i][1]+'" fill="#e8788f"/>';
   s+='<ellipse cx="200" cy="242" rx="50" ry="7" fill="#fbeff0"/><ellipse cx="200" cy="241" rx="40" ry="4.5" fill="#fff" opacity=".6"/>';
   s+='<path d="M150,274 A50,7 0 0 0 250,274" fill="none" stroke="url(#gA2)" stroke-width="3"/>';
-  for(i=0;i<n;i++)xs.push(200+(i-(n-1)/2)*34);
+  for(i=0;i<n;i++)xs.push(206+(i-(n-1)/2)*34);
   /* sombra das velas sobre a cobertura */
   for(i=0;i<n;i++)s+='<ellipse cx="'+f1(xs[i]+1)+'" cy="241.5" rx="15" ry="4" fill="#7a3a4a" opacity=".28"/>';
   for(i=0;i<n;i++)s+=candleNum(d.charAt(i),xs[i]);
