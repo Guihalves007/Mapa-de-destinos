@@ -1227,6 +1227,7 @@ function blow(){
 }
 function reset(){
   clearTimers();sheet.classList.remove("show");
+  Q.length=0;try{if(song){song.pause();song.currentTime=0}}catch(e){}viewWishes.hidden=true;viewMsg.hidden=false;
   holdEnd();[blowBtn,readBtn,againBtn].forEach(function(b){b.classList.remove("show")});
   cover.classList.remove("gone");card.classList.remove("blown");card.classList.remove("open");
   later(openCard,1500);
