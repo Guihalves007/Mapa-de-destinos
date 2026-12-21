@@ -1227,7 +1227,7 @@ function blow(){
 }
 function reset(){
   clearTimers();sheet.classList.remove("show");
-  Q.length=0;try{if(song){song.pause();song.currentTime=0}}catch(e){}viewWishes.hidden=true;viewMsg.hidden=false;
+  Q.length=0;plays=0;try{if(song){song.pause();song.currentTime=0}}catch(e){}viewWishes.hidden=true;viewMsg.hidden=false;
   holdEnd();[blowBtn,readBtn,againBtn].forEach(function(b){b.classList.remove("show")});
   cover.classList.remove("gone");card.classList.remove("blown");card.classList.remove("open");
   later(openCard,1500);
@@ -1269,13 +1269,15 @@ function renderWish(){
   $("#wPrev").style.visibility=wi===0?"hidden":"visible";
   $("#wNext").textContent=wi===n-1?"Voltar à mensagem":"Próximo";
 }
-var song=null;
+var song=null,plays=0;
 function playSong(){
   try{
-    if(!song){song=new Audio("refrao.mp3");song.preload="auto";song.volume=1}
+    if(!song){song=new Audio("refrao.mp3");song.preload="auto";song.volume=1;
+      song.addEventListener("ended",function(){plays++;if(plays<2&&soundOn&&!viewWishes.hidden){try{song.currentTime=0;var r=song.play();if(r&&r.catch)r.catch(function(){})}catch(e){}}});
+    }
     if(!soundOn||!song.paused)return;
     Q.length=0;
-    if(song.ended)song.currentTime=0;
+    if(song.ended){song.currentTime=0;plays=0}
     var p=song.play();if(p&&p.catch)p.catch(function(){});
   }catch(e){}
 }
