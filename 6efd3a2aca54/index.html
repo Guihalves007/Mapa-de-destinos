@@ -1036,7 +1036,7 @@ function pump(){
   var lim=actx.currentTime+.7,keep=[],i,e;
   for(i=0;i<Q.length;i++){
     e=Q[i];
-    if(e[0]<lim){try{if(e[1]===0)piano(e[2],e[0],e[3],e[4],e[5]);else strings(e[2],e[0],e[3],e[4])}catch(err){}}
+    if(e[0]<lim){try{if(e[1]===9)e[2]();else if(e[1]===0)piano(e[2],e[0],e[3],e[4],e[5]);else strings(e[2],e[0],e[3],e[4])}catch(err){}}
     else keep.push(e);
   }
   Q=keep;
@@ -1073,7 +1073,7 @@ function pass(t0,tr,full){
   }
   return t0+at(25);
 }
-function playMelody(){
+function playMelodyCalma(){
   if(!actx)return;
   try{
     Q.length=0;
@@ -1082,6 +1082,101 @@ function playMelody(){
     var e=pass(t+.55,0,false),t2=e+.25,e2=pass(t2,2,true);
     [74,78,81,86].forEach(function(m,i){qp(m,e2-.15+i*.17,2.8,.3,1.4)});
     if(!pumpId)pumpId=setInterval(pump,120);
+    pump();
+  }catch(err){}
+}
+
+/* ======= versão animada (festa): batida, baixo, acordes e sininhos ======= */
+var FV=.62;
+function qf(t,fn){Q.push([t,9,fn])}
+function musicBox(m,t,vol){
+  vol*=FV*1.6;var f=hz(m),pr=[[1,1,1.6],[2,.28,.9],[4.1,.12,.35],[6.3,.05,.18]],i,o,g;
+  for(i=0;i<pr.length;i++){
+    o=actx.createOscillator();g=actx.createGain();o.type="sine";o.frequency.value=f*pr[i][0];
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pr[i][1]*vol,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+pr[i][2]);
+    o.connect(g);out(g,.8);o.start(t);o.stop(t+pr[i][2]+.05);
+  }
+  noiseHit(t,"highpass",6000,.7,vol*.25/FV*FV,.012,.2);
+}
+function synLead(m,t,dur,vol){vol*=FV;
+  var f=hz(m),lp=actx.createBiquadFilter(),g=actx.createGain(),o1=actx.createOscillator(),o2=actx.createOscillator();
+  o1.type="square";o2.type="sawtooth";o1.frequency.value=f;o2.frequency.value=f*1.004;
+  lp.type="lowpass";lp.Q.value=2;lp.frequency.setValueAtTime(5200,t);lp.frequency.exponentialRampToValueAtTime(1500,t+.25);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(vol*.45,t+.18);
+  g.gain.setValueAtTime(vol*.45,t+dur);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.16);
+  o1.connect(lp);o2.connect(lp);lp.connect(g);out(g,.45);o1.start(t);o2.start(t);o1.stop(t+dur+.2);o2.stop(t+dur+.2);
+}
+function synStab(ms,t,dur,vol){vol*=FV;
+  var lp=actx.createBiquadFilter(),g=actx.createGain();
+  lp.type="lowpass";lp.frequency.setValueAtTime(3200,t);lp.frequency.exponentialRampToValueAtTime(900,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  lp.connect(g);out(g,.35);
+  ms.forEach(function(m){[-8,8].forEach(function(c){var o=actx.createOscillator();o.type="sawtooth";o.frequency.value=hz(m)*Math.pow(2,c/1200);o.connect(lp);o.start(t);o.stop(t+dur+.05)})});
+}
+function synBass(m,t,dur,vol){vol*=FV;
+  var g=actx.createGain(),o=actx.createOscillator(),s2=actx.createOscillator(),lp=actx.createBiquadFilter();
+  o.type="sawtooth";s2.type="sine";o.frequency.value=hz(m);s2.frequency.value=hz(m);
+  lp.type="lowpass";lp.frequency.setValueAtTime(900,t);lp.frequency.exponentialRampToValueAtTime(260,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(lp);s2.connect(lp);lp.connect(g);out(g,0);o.start(t);s2.start(t);o.stop(t+dur+.05);s2.stop(t+dur+.05);
+}
+function kick(t,vol){vol*=FV;
+  var o=actx.createOscillator(),g=actx.createGain();o.type="sine";
+  o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.32);
+  o.connect(g);out(g,0);o.start(t);o.stop(t+.35);
+}
+function noiseHit(t,type,freq,q,vol,dec,send){vol*=FV;
+  var ns=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();
+  ns.buffer=nb();f.type=type;f.frequency.value=freq;f.Q.value=q;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dec);
+  ns.connect(f);f.connect(g);out(g,send);ns.start(t,Math.random()*.5);ns.stop(t+dec+.02);
+}
+function clap(t,vol){for(var i=0;i<3;i++)noiseHit(t+i*.011,"bandpass",1500,.9,vol*(i===2?1:.7),i===2?.16:.02,.4)}
+function hat(t,vol){noiseHit(t,"highpass",7500,.5,vol,.045,.1)}
+function crash(t,vol){noiseHit(t,"highpass",4800,.3,vol,1.8,.6)}
+var MEL2=[[67,.75],[67,.25],[69,1],[67,1],[72,1],[71,2],[67,.75],[67,.25],[69,1],[67,1],[74,1],[72,2],[67,.75],[67,.25],
+          [79,1],[76,1],[72,1],[71,1],[69,1],[77,.75],[77,.25],[76,1],[72,1],[74,1],[72,3]];
+var CH2={C:{b:36,u:[60,64,67]},G:{b:31,u:[59,62,67]},C7:{b:36,u:[58,64,67]},F:{b:41,u:[60,65,69]}};
+var BARS2=[["C","C","C"],["G","G","G"],["G","G","G"],["C","C","C"],["C7","C7","C7"],["F","F","F"],["C","G","G"],["C","C","C"]];
+var BT2=.6;
+function passFesta(t0,tr,big){
+  var loc=0,i,n,b,k;
+  for(i=0;i<MEL2.length;i++){
+    n=MEL2[i];
+    (function(m,s,d,last){
+      qf(s,function(){musicBox(m+12,s,last?.42:.36)});if(d>=BT2*1.5&&!last)qf(s+BT2,function(){musicBox(m+12,s+BT2,.16)});
+      if(big&&(d>=BT2*.9||last))qf(s,function(){musicBox(m+24,s,last?.14:.09)});
+    })(n[0]+tr,t0+loc*BT2,i===MEL2.length-1?(big?2.2:1.0):Math.max(.12,n[1]*BT2*.82),i===MEL2.length-1);
+    loc+=n[1];
+  }
+  for(i=0;i<2;i++)(function(s){qf(s,function(){hat(s,.05)})})(t0+i*.5*BT2);
+  for(b=0;b<8;b++){
+    var bs=1+b*3,last=b===7;
+    for(k=0;k<3;k++){
+      (function(s,c,k,b,last){
+        if(last&&k>0)return;
+        if(k===0){qf(s,function(){synBass(c.b+12+tr,s,BT2*(last?3:.95),.16)})}
+        else{qf(s,function(){c.u.forEach(function(m,j){musicBox(m+tr,s+j*.012,.07)})})}
+        
+        if(last&&k===0&&big){qf(s,function(){crash(s,.08)})}
+      })(t0+(bs+k)*BT2,CH2[BARS2[b][k]],k,b,last);
+    }
+  }
+  return t0+25*BT2;
+}
+function playMelody(){
+  if(!actx)return;
+  try{
+    Q.length=0;
+    var t=actx.currentTime+.15,i;
+    whoosh(t-.1);
+    /* contagem: dois compassos de batida */
+    [72,76,79].forEach(function(m,k){(function(s){qf(s,function(){musicBox(m+12,s,.12)})})(t+.4+k*.12)});
+    var t1=t+.4+3*BT2-BT2,e=passFesta(t1,0,false);
+    var t2=e+BT2,e2=passFesta(t2,2,true);
+    [86,90,93,98].forEach(function(m,i){(function(s){qf(s,function(){musicBox(m,s,.16)})})(e2-.4+i*.13)});
+    if(!pumpId)pumpId=setInterval(pump,100);
     pump();
   }catch(err){}
 }
